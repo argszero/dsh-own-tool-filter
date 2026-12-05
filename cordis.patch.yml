@@ -1,0 +1,32 @@
+# The @argszero/dsh-own-tool-filter bundle patch: name the tools and mount.
+#
+# `packages/core/tools/src/index.ts` decides what a model step declares:
+#
+#   getAll(scope) { return this.callRoot(() => resolveToolList(this.selectRoot(scope).getAll(scope))) }
+#
+# and `packages/core/tools/src/step.ts:31` captures exactly that list per step
+# (`new ToolStep(agent, resolveToolList(tools.getAll(agent)))`). `visible()`
+# filters the inherited layers first and then merges the viewing scope's own
+# registrations back in unconditionally, which is why `restrict()` — a filter
+# "over inherited tools" by its own contract, and one that throws on any name it
+# does not find there — cannot reach a tool the session's own scope registered.
+# Reported as discussion #14929.
+#
+# This plugin shadows `getAll` on the tools service *instance*, the same seam
+# that works for `register` and for `subprocess`, so every reader of the view
+# sees the filtered list: the step capture, the system-prompt assembly, and the
+# call batch that decides what may be dispatched. A tool named here is therefore
+# absent from the model's list and not dispatchable in that step — it stays
+# registered, and unmounting the plugin brings it back.
+#
+# `inject` is declared here as well as in the plugin because the entry row is
+# what a profile composes: without the tools service the plugin is held.
+
+- insert:
+    - id: own-tool-filter
+      name: '@argszero/dsh-own-tool-filter'
+      inject:
+        - tools
+      config:
+        hide: []
+        hidePrefixes: []

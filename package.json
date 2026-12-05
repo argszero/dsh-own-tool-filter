@@ -1,0 +1,71 @@
+{
+  "name": "@argszero/dsh-own-tool-filter",
+  "description": "`ctx.tools.restrict()` filters inherited tools only: it throws on a name the viewing scope registered itself, and `visible()` merges those own registrations back in after every restriction. A session that registers `glob`, `grep`, `todo_write` or a preset's nine tools therefore cannot hide them, and a per-session tool panel can only switch off the ones it inherited (reported as discussion #14929). This plugin shadows `getAll` on the tools service instance — the method `ToolStep.capture` reads to decide what one model step may declare and dispatch — and removes the names and prefix families a deployment lists, including the ones the agent's own scope registered. A hidden tool is absent from the model's list and not callable in that step; it stays registered, and unmounting restores it without a restart. `observe` mode counts what would be hidden without removing anything, `keep` protects `run_code` by default, and a configured name that nothing registers is reported instead of passing as success. Zero runtime dependencies, fail-open, no sandbox changes.",
+  "version": "0.1.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/**/*.js",
+    "lib/types/**/*.d.ts",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/argszero/dsh-own-tool-filter.git"
+  },
+  "homepage": "https://github.com/argszero/dsh-own-tool-filter#readme",
+  "bugs": {
+    "url": "https://github.com/argszero/dsh-own-tool-filter/issues"
+  },
+  "keywords": [
+    "cordis",
+    "deepseek-harness",
+    "dsh",
+    "plugin",
+    "tools",
+    "tool-registry",
+    "visibility",
+    "restrict",
+    "per-session"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0 || >=4.2.0-alpha.1 <5",
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.1 <0.2.3 || >=0.2.3-alpha.1 <0.3.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-scope": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@types/node": "^24.19.1",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "tsc",
+    "pretest": "tsc",
+    "test": "node --test \"test/*.spec.mjs\"",
+    "prepublishOnly": "tsc"
+  },
+  "engines": {
+    "node": "^22.19 || >=24"
+  }
+}
