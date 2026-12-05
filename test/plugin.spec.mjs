@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 
-import { mount } from './harness.mjs'
+import { mount, hasSchemas, generation } from './harness.mjs'
 
 /** @type {Array<() => Promise<void>>} */
 const live = []
@@ -39,7 +39,12 @@ describe('the reported gap', () => {
     assert.equal(harness.get('glob')?.name, 'glob')
   })
 
-  it('hides it from the schema projection too, which is what the model reads', async () => {
+  it('hides it from the schema projection too, which is what the model reads', {
+    // The `getAll` generation publishes no `schemas()`: its prompt assembly
+    // projects the entries itself, so that line is covered by the list assertion
+    // above rather than by a projection it does not have.
+    skip: hasSchemas ? false : `${generation} publishes no schemas() projection`,
+  }, async () => {
     const harness = await withTools({ hide: ['glob'] }, ['glob', 'bash'])
     assert.deepEqual(harness.schemaNames(), ['bash'])
   })

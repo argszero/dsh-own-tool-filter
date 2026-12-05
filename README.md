@@ -127,24 +127,46 @@ and names them. Switch to `hide` once the list is right.
 npm test    # builds with tsc, then runs node --test
 ```
 
-Two layers, both against the shipped packages rather than doubles:
+Two layers, both against the shipped packages:
 
 - `test/filter.spec.mjs` drives the decision itself (the reported names,
   `run_code` protection, prefixes, the typo report) with no cordis and no
   registry;
-- `test/plugin.spec.mjs` boots a real `Context`, the real `SystemPrompt` and
-  `ToolsService`, mints a real agent scope with `createScope`, registers tools on
-  that scope, and asserts through the registry's own projections
-  (`definitions`, `schemas`, `get`).
+- `test/plugin.spec.mjs` boots a real `Context` and the real `ToolsService`,
+  mints a real agent scope with `createScope`, registers tools on that scope, and
+  asserts through the registry's own projections — `getAll` on one generation,
+  `definitions`/`schemas` on the other, `get` on both.
+
+`test/harness.mjs` boots whichever generation the installed packages carry, and
+the two boots differ because the generations do: the `definitions` line resolves
+from the registrations it holds and takes the real `SystemPrompt`, while the
+`getAll` line resolves through a **root registry** installed with `setRoot()`, and
+its `SystemPrompt` waits on a session-projection service these tests do not
+mount — so that boot stands in for the prompt service, which is the only double
+in the suite. The registry, the scope and the root stay the shipped ones.
 
 The plugin's own counters are never the assertion: a plugin that reports its own
 work can be wrong about it in exactly the way the reader cannot see.
 
 ## Verified against
 
-`@deepseek-ai/dsh-tools@0.2.2-rc.5` with `@deepseek-ai/cordis@4.1.0` (the
-`definitions` generation), read from the published packages and asserted by the
-live mount tests above.
+Both shipped generations, each measured by the same suite:
+
+| generation | packages | result |
+|---|---|---|
+| `definitions` | `@deepseek-ai/dsh-tools@0.2.2-rc.5`, `@deepseek-ai/cordis@4.1.0` | 18/18 pass |
+| `getAll` | `@deepseek-ai/dsh-tools@0.2.3-alpha.3`, `@deepseek-ai/dsh-tool-registry-native@0.2.3-alpha.3`, `@deepseek-ai/cordis@4.2.0-alpha.2` | 17 pass, 1 skipped |
+
+The skipped case is the `schemas()` projection: that generation publishes no such
+method — its prompt assembly projects the entries itself — so the hiding result
+is asserted there through `getAll`, which is what the model actually receives.
+
+Each run was also measured with the shadow disabled, to show the tests fail for
+the behaviour rather than for a broken fixture: 6 of 8 mount cases fail on the
+`definitions` line with `for (const method of LIST_METHODS)` replaced by an empty
+list, and 5 of 8 on the `getAll` line. The two that still pass are the ones that
+do not depend on hiding at all — `get()` still resolving the tool, and `observe`
+removing nothing.
 
 ## License
 
